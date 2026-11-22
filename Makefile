@@ -123,8 +123,9 @@ build-fe-image: ## Build Docker image for frontend (mhd-tracker-frontend)
 	@echo "$(CYAN)Building Docker image for frontend...$(RESET)"
 	docker build -t mhd-tracker-frontend ./frontend
 
+now=$(shell date +%Y-%m-%d_%H_%M)
 db_dump:
-	sqlite3 mhd_tracker.db .dump > mhd_tracker.db.dump
+	sqlite3 mhd_tracker.db .dump > $(now)_mhd_tracker.db.dump
 
 db_import:
 	sqlite mhd_tracker.db < mhd_tracker.db.dump
