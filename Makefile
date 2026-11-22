@@ -26,7 +26,7 @@ install-frontend: ## Install frontend npm packages
 	@echo "$(CYAN)Installing npm packages for frontend...$(RESET)"
 	cd frontend && npm install
 
-build: ## Build frontend assets into frontend/dist for production
+build: install ## Build frontend assets into frontend/dist for production
 	@echo "$(CYAN)Building frontend with Vite...$(RESET)"
 	cd frontend && npm run build
 	@echo "$(GREEN)✓ Frontend assets compiled to frontend/dist$(RESET)"
@@ -118,3 +118,24 @@ ci-act: ## Run GitHub Actions workflow locally via nektos/act in Docker
 		echo "  make ci-local"; \
 		exit 1; \
 	fi
+
+build-fe-image: ## Build Docker image for frontend (mhd-tracker-frontend)
+	@echo "$(CYAN)Building Docker image for frontend...$(RESET)"
+	docker build -t mhd-tracker-frontend ./frontend
+
+now=$(shell date +%Y-%m-%d_%H_%M)
+db_dump:
+	sqlite3 mhd_tracker.db .dump > $(now)_mhd_tracker.db.dump
+
+db_import:
+	sqlite mhd_tracker.db < mhd_tracker.db.dump
+
+#
+# https://www.google.com/search?client=safari&rls=en&q=uv+python+3.14+baseimage&ie=UTF-8&oe=UTF-8
+#
+build-be-image:
+	@echo "$(CYAN)Building Docker image for backend...$(RESET)"
+	docker build --rm=true -t mhd-tracker-backend -f Dockerfile.backend .
+run-be-image:
+	@echo "$(CYAN)Running Docker image for backend...$(RESET)"
+	docker run -i --rm -p 9000:8000 -t mhd-tracker-backend
