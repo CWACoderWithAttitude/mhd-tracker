@@ -291,3 +291,10 @@ def test_categories_are_dynamic_not_hardcoded(client):
     candy = next((c for c in categories if c["name"] == "Candy"), None)
     assert candy is not None
     assert candy["icon"] == "🍭"
+
+
+def test_database_env_url_resolution(monkeypatch):
+    from app.database import get_database_url
+
+    monkeypatch.setenv("DATABASE_URL", "postgresql://user:pass@localhost:5432/mydb")
+    assert get_database_url() == "postgresql://user:pass@localhost:5432/mydb"

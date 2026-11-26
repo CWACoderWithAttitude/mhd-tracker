@@ -37,3 +37,6 @@ frontend/coverage/
 #site/coverage/frontend/barcodeHelper.js.html
 site/
 .coverage
+.neon
+node_modules/
+.env.local
