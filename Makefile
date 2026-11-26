@@ -6,7 +6,7 @@ GREEN  := \033[32m
 YELLOW := \033[33m
 RESET  := \033[0m
 
-.PHONY: help install install-backend install-frontend build run run-ssl cert dev-backend dev-frontend test test-v seed clean clean-db ci ci-local ci-act
+.PHONY: help install install-backend install-frontend build run run-ssl cert dev-backend dev-frontend test test-v seed clean clean-db ci ci-local ci-act sqlite2pgsql
 
 help: ## Show this help message
 	@echo ""
@@ -139,3 +139,11 @@ build-be-image:
 run-be-image:
 	@echo "$(CYAN)Running Docker image for backend...$(RESET)"
 	docker run -i --rm -p 9000:8000 -t mhd-tracker-backend
+
+sqlite2pgsql: ## Migrate SQLite database (mhd_tracker.db) to Neon PostgreSQL
+	@echo "$(CYAN)Migrating SQLite database to Neon PostgreSQL...$(RESET)"
+	uv run python scripts/migrate_sqlite_to_pg.py
+	@echo "$(GREEN)✓ Migration completed successfully!$(RESET)"
+
+dev_mode:
+	DATABASE_URL="sqlite:///./mhd_tracker.db" make run-ssl
