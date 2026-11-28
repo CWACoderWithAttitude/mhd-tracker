@@ -15,7 +15,7 @@ help: ## Show this help message
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  $(GREEN)%-18s$(RESET) %s\n", $$1, $$2}'
 	@echo ""
 
-install: install-backend install-frontend ## Install all backend (uv) and frontend (npm) dependencies
+install: install-backend install-frontend lint_fix ## Install all backend (uv) and frontend (npm) dependencies
 	@echo "$(GREEN)✓ All dependencies installed successfully!$(RESET)"
 
 install-backend: ## Install Python dependencies using uv
@@ -147,3 +147,8 @@ sqlite2pgsql: ## Migrate SQLite database (mhd_tracker.db) to Neon PostgreSQL
 
 dev_mode:
 	DATABASE_URL="sqlite:///./mhd_tracker.db" make run-ssl
+
+lint:
+	uv run ruff check .
+lint_fix:
+	uv run ruff check --fix .
