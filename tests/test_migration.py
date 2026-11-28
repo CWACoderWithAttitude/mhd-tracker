@@ -17,9 +17,7 @@ def test_migration_script(tmp_path):
         db.add(Location(name="Test Fridge"))
         db.add(Category(name="Test Dairy", icon="🥛"))
         db.add(
-            ProductCache(
-                ean="1234567890123", name="Test Butter", brand="Test Brand"
-            )
+            ProductCache(ean="1234567890123", name="Test Butter", brand="Test Brand")
         )
         db.commit()
 
@@ -41,6 +39,4 @@ def test_migration_script(tmp_path):
     with DestSession() as db:
         assert db.query(Location).filter_by(name="Test Fridge").first() is not None
         assert db.query(Category).filter_by(name="Test Dairy").first() is not None
-        assert (
-            db.query(ProductCache).filter_by(ean="1234567890123").first() is not None
-        )
+        assert db.query(ProductCache).filter_by(ean="1234567890123").first() is not None
