@@ -41,14 +41,14 @@ cert: ## Generate self-signed SSL certificate for local HTTPS (certs/)
 		echo "$(GREEN)✓ SSL certificates already exist in certs/$(RESET)"; \
 	fi
 
-run: build ## Build frontend & run HTTP server (http://0.0.0.0:8000)
+run: code_check_format build ## Build frontend & run HTTP server (http://0.0.0.0:8000)
 	@echo "$(GREEN)=====================================================$(RESET)"
 	@echo "$(GREEN) Starting MHD Tracker on http://0.0.0.0:8000 $(RESET)"
 	@echo "$(GREEN) Accessible on your local Wi-Fi from mobile devices  $(RESET)"
 	@echo "$(GREEN)=====================================================$(RESET)"
 	uv run uvicorn app.main:app --host 0.0.0.0 --port 8000
 
-run-ssl: build cert ## Build frontend & run HTTPS server (https://0.0.0.0:8000) for mobile live camera
+run-ssl: code_check_format build cert ## Build frontend & run HTTPS server (https://0.0.0.0:8000) for mobile live camera
 	@echo "$(GREEN)=====================================================$(RESET)"
 	@echo "$(GREEN) Starting HTTPS MHD Tracker on https://0.0.0.0:8000 $(RESET)"
 	@echo "$(GREEN) Unlocks live camera scanning on iPhone & Android   $(RESET)"
@@ -58,7 +58,7 @@ run-ssl: build cert ## Build frontend & run HTTPS server (https://0.0.0.0:8000) 
 	#uv run uvicorn app.main:app --host 0.0.0.0 --port 8000 --ssl-keyfile certs/key.pem --ssl-certfile certs/cert.pem
 
 
-dev-backend: ## Run FastAPI backend with live reload (http://localhost:8000)
+dev-backend: code_reformat ## Run FastAPI backend with live reload (http://localhost:8000)
 	@echo "$(CYAN)Starting FastAPI backend with live reload...$(RESET)"
 	uv run uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
 
@@ -152,3 +152,9 @@ lint:
 	uv run ruff check .
 lint_fix:
 	uv run ruff check --fix .
+
+code_check_format:
+	uv run black --check .
+
+code_reformat:
+	uv run black .
