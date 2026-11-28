@@ -1,9 +1,8 @@
-import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
 from app.database import Base
-from app.models import Category, Item, Location, ProductCache
+from app.models import Category, Location, ProductCache
 
 
 def test_migration_script(tmp_path):
