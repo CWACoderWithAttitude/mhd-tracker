@@ -6,7 +6,7 @@ GREEN  := \033[32m
 YELLOW := \033[33m
 RESET  := \033[0m
 
-.PHONY: help install install-backend install-frontend build run run-ssl cert dev-backend dev-frontend test test-v seed clean clean-db ci ci-local ci-act sqlite2pgsql
+.PHONY: help install install-backend install-frontend build run run-ssl cert dev-backend dev-frontend test test-v seed clean clean-db ci ci-local ci-act sqlite2pgsql sam-requirements sam-build sam-package sam-deploy sam-local sam-test
 
 help: ## Show this help message
 	@echo ""
@@ -158,3 +158,34 @@ code_check_format:
 
 code_reformat:
 	uv run black .
+
+# ---- SAM deployment targets ----
+
+sam-requirements: ## Generate requirements.txt from uv for SAM packaging
+	@echo "$(CYAN)Generating requirements.txt with uv...$(RESET)"
+	uv export --format requirements-txt --no-dev --no-hashes -o requirements.txt
+
+sam-build: build sam-requirements ## Build frontend and package SAM application
+	@echo "$(CYAN)Running SAM build in container...$(RESET)"
+	SAM_CLI_TELEMETRY=0 sam build --use-container
+
+sam-package: ## Package SAM app and upload artifacts to S3
+	@echo "$(CYAN)Packaging SAM app...$(RESET)"
+	aws s3api create-bucket --bucket mhd-tracker-sam-artifacts --region us-east-1 || true
+	SAM_CLI_TELEMETRY=0 sam package --output-template-file packaged.yaml --s3-bucket mhd-tracker-sam-artifacts
+
+sam-deploy: sam-package ## Deploy SAM stack to AWS
+	@echo "$(CYAN)Deploying SAM stack...$(RESET)"
+	SAM_CLI_TELEMETRY=0 sam deploy --template-file packaged.yaml \
+		--stack-name mhd-tracker-prod \
+		--capabilities CAPABILITY_IAM \
+		--parameter-overrides DatabaseUrl="${DATABASE_URL}" \
+		--region eu-central-1 \
+		--no-fail-on-empty-changeset
+
+sam-local: ## Run SAM local API gateway on http://127.0.0.1:3000
+	@echo "$(CYAN)Starting SAM local API on http://127.0.0.1:3000 ...$(RESET)"
+	SAM_CLI_TELEMETRY=0 AWS_ACCESS_KEY_ID=mock AWS_SECRET_ACCESS_KEY=mock AWS_DEFAULT_REGION=eu-central-1 sam local start-api --warm-containers EAGER
+
+sam-test: test ## Run test suite before deployment
+	@echo "$(GREEN)✓ Pre-deployment tests passed!$(RESET)"

@@ -9,7 +9,12 @@ load_dotenv(".env")
 
 
 def get_database_url() -> str:
-    url = os.getenv("DATABASE_URL", "sqlite:///./mhd_tracker.db")
+    url = os.getenv("DATABASE_URL")
+    if not url:
+        if os.getenv("AWS_LAMBDA_FUNCTION_NAME"):
+            url = "sqlite:////tmp/mhd_tracker.db"
+        else:
+            url = "sqlite:///./mhd_tracker.db"
     if url.startswith("postgres://"):
         url = url.replace("postgres://", "postgresql://", 1)
     print(f"DATABASE_URL: {url}")

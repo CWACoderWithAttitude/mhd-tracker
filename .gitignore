@@ -40,3 +40,5 @@ site/
 .neon
 node_modules/
 .env.local
+.aws-sam/
+packaged.yaml
