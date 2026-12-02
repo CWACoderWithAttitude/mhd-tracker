@@ -6,6 +6,9 @@ GREEN  := \033[32m
 YELLOW := \033[33m
 RESET  := \033[0m
 
+AWS_REGION ?= eu-central-1
+DATABASE_URL ?= $(shell grep -E '^DATABASE_URL=' .env.local 2>/dev/null | cut -d '=' -f 2- | tr -d '"')
+
 .PHONY: help install install-backend install-frontend build run run-ssl cert dev-backend dev-frontend test test-v seed clean clean-db ci ci-local ci-act sqlite2pgsql sam-requirements sam-build sam-package sam-deploy sam-local sam-test
 
 help: ## Show this help message
@@ -169,18 +172,20 @@ sam-build: build sam-requirements ## Build frontend and package SAM application
 	@echo "$(CYAN)Running SAM build in container...$(RESET)"
 	SAM_CLI_TELEMETRY=0 sam build --use-container
 
-sam-package: ## Package SAM app and upload artifacts to S3
-	@echo "$(CYAN)Packaging SAM app...$(RESET)"
-	aws s3api create-bucket --bucket mhd-tracker-sam-artifacts --region us-east-1 || true
-	SAM_CLI_TELEMETRY=0 sam package --output-template-file packaged.yaml --s3-bucket mhd-tracker-sam-artifacts
+sam-package: sam-build ## Package SAM app using managed S3 bucket
+	@echo "$(CYAN)Packaging SAM app ($(AWS_REGION))...$(RESET)"
+	SAM_CLI_TELEMETRY=0 sam package --output-template-file packaged.yaml --resolve-s3 --region $(AWS_REGION)
 
-sam-deploy: sam-package ## Deploy SAM stack to AWS
-	@echo "$(CYAN)Deploying SAM stack...$(RESET)"
-	SAM_CLI_TELEMETRY=0 sam deploy --template-file packaged.yaml \
+
+sam-deploy: sam-build ## Deploy SAM stack to AWS Lambda
+	@echo "$(CYAN)Deploying SAM stack to AWS ($(AWS_REGION))...$(RESET)"
+	SAM_CLI_TELEMETRY=0 sam deploy \
+		--template-file .aws-sam/build/template.yaml \
 		--stack-name mhd-tracker-prod \
+		--resolve-s3 \
 		--capabilities CAPABILITY_IAM \
-		--parameter-overrides DatabaseUrl="${DATABASE_URL}" \
-		--region eu-central-1 \
+		--parameter-overrides DatabaseUrl='$(DATABASE_URL)' \
+		--region $(AWS_REGION) \
 		--no-fail-on-empty-changeset
 
 sam-local: ## Run SAM local API gateway on http://127.0.0.1:3000
@@ -189,3 +194,9 @@ sam-local: ## Run SAM local API gateway on http://127.0.0.1:3000
 
 sam-test: test ## Run test suite before deployment
 	@echo "$(GREEN)✓ Pre-deployment tests passed!$(RESET)"
+
+sam-delete-failed-deploy:
+	aws cloudformation delete-stack --stack-name mhd-tracker-prod --region $(AWS_REGION)
+
+sam-describe:
+	aws cloudformation describe-stacks --stack-name mhd-tracker-prod --region $(AWS_REGION)
