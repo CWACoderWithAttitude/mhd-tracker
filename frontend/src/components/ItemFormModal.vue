@@ -373,7 +373,7 @@ async function lookupBarcode(barcode) {
   isLookingUpEan.value = true;
   lookupSource.value = "";
   try {
-    const res = await fetch(`/api/lookup/ean/${encodeURIComponent(barcode)}`);
+    const res = await fetch(`api/lookup/ean/${encodeURIComponent(barcode)}`);
     if (res.ok) {
       const data = await res.json();
       if (data.found) {

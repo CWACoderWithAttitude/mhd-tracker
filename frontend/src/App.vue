@@ -487,7 +487,7 @@ async function loadItems() {
         : activeFilter.value === "all"
           ? "all"
           : "active";
-    const res = await fetch(`/api/items?status=${statusParam}`);
+    const res = await fetch(`api/items?status=${statusParam}`);
     if (res.ok) {
       items.value = await res.json();
     }
@@ -500,7 +500,7 @@ async function loadItems() {
 
 async function loadStats() {
   try {
-    const res = await fetch("/api/items/stats");
+    const res = await fetch("api/items/stats");
     if (res.ok) {
       stats.value = await res.json();
     }
@@ -511,7 +511,7 @@ async function loadStats() {
 
 async function loadLocations() {
   try {
-    const res = await fetch("/api/locations");
+    const res = await fetch("api/locations");
     if (res.ok) {
       locations.value = await res.json();
     }
@@ -522,7 +522,7 @@ async function loadLocations() {
 
 async function loadCategories() {
   try {
-    const res = await fetch("/api/categories");
+    const res = await fetch("api/categories");
     if (res.ok) {
       categories.value = await res.json();
     }
@@ -631,13 +631,13 @@ async function onSaveItem(formData) {
   try {
     let res;
     if (formData.id) {
-      res = await fetch(`/api/items/${formData.id}`, {
+      res = await fetch(`api/items/${formData.id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(formData),
       });
     } else {
-      res = await fetch("/api/items", {
+      res = await fetch("api/items", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(formData),
@@ -661,7 +661,7 @@ async function onSaveItem(formData) {
 
 async function consumeItem(item) {
   try {
-    const res = await fetch(`/api/items/${item.id}/consume`, {
+    const res = await fetch(`api/items/${item.id}/consume`, {
       method: "POST",
     });
     if (res.ok) {
@@ -677,7 +677,7 @@ async function consumeItem(item) {
 async function deleteItem(item) {
   if (!confirm(`Delete "${item.name}" from tracker?`)) return;
   try {
-    const res = await fetch(`/api/items/${item.id}`, { method: "DELETE" });
+    const res = await fetch(`api/items/${item.id}`, { method: "DELETE" });
     if (res.ok) {
       showToast("Item deleted");
       await loadItems();
