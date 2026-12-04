@@ -133,5 +133,5 @@ npm run build
 
 ### PostgresQL DB
 ```text
-postgresql://neondb_owner:npg_WZzdUvN0Qi4X@ep-dry-salad-bhkub52d-pooler.c-10.eu-central-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require
+postgresql://neondb_owner:npg_XXXXX@ep-dry-salad-bhkub52d-pooler.c-10.eu-central-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require
 ```
