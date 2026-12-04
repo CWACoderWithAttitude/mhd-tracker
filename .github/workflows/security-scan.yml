@@ -1,0 +1,113 @@
+name: Security Scan
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "*" ]
+  schedule:
+    - cron: "0 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+  security-events: write
+
+jobs:
+  security-check:
+    name: Security & Secret Scan
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Setup uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Install dependencies for audit
+        run: uv sync --frozen
+
+      # ----------------------------------------------------------------
+      # 1️⃣ Secret Leak Detection (Gitleaks)
+      # ----------------------------------------------------------------
+      - name: Run Gitleaks Secret Detector
+        id: gitleaks
+        continue-on-error: true
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # ----------------------------------------------------------------
+      # 2️⃣ Security Audit for Dependencies
+      # ----------------------------------------------------------------
+      - name: Audit Python Dependencies
+        id: py-audit
+        continue-on-error: true
+        run: |
+          uv run pip install pip-audit
+          uv run pip-audit || echo "VULN_FOUND=true" >> $GITHUB_OUTPUT
+
+      - name: Audit Frontend Dependencies
+        id: npm-audit
+        continue-on-error: true
+        working-directory: frontend
+        run: |
+          npm audit --audit-level=high || echo "VULN_FOUND=true" >> $GITHUB_OUTPUT
+
+      # ----------------------------------------------------------------
+      # 3️⃣ Notification on Compromised Security
+      # ----------------------------------------------------------------
+      - name: Notify Maintainer if Security Compromised
+        if: steps.gitleaks.outcome == 'failure' || steps.py-audit.outputs.VULN_FOUND == 'true' || steps.npm-audit.outputs.VULN_FOUND == 'true'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const runUrl = `https://github.com/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+            const gitleaksFailed = '${{ steps.gitleaks.outcome }}' === 'failure';
+            const pyVuln = '${{ steps.py-audit.outputs.VULN_FOUND }}' === 'true';
+            const npmVuln = '${{ steps.npm-audit.outputs.VULN_FOUND }}' === 'true';
+
+            let details = [];
+            if (gitleaksFailed) details.push('🚨 **Hardcoded secrets or credentials detected by Gitleaks!**');
+            if (pyVuln) details.push('⚠️ **High/Critical security vulnerabilities found in Python dependencies!**');
+            if (npmVuln) details.push('⚠️ **High/Critical security vulnerabilities found in Frontend npm dependencies!**');
+
+            const body = `## 🚨 SECURITY ALERT: Security Check Compromised\n\n` +
+                         `The automated security scan detected potential vulnerabilities or exposed secrets:\n\n` +
+                         details.map(d => `- ${d}`).join('\n') +
+                         `\n\n**Action Required:** Inspect the workflow run immediately: ${runUrl}`;
+
+            try {
+              if (context.payload.pull_request) {
+                await github.rest.issues.createComment({
+                  ...context.repo,
+                  issue_number: context.payload.pull_request.number,
+                  body: body
+                });
+              } else {
+                await github.rest.issues.create({
+                  ...context.repo,
+                  title: `🚨 SECURITY ALERT: Security scan failed on ${context.sha.substring(0, 7)}`,
+                  body: body,
+                  labels: ['security', 'bug']
+                });
+              }
+            } catch (err) {
+              console.error('Failed to post security notification:', err.message);
+            }
+
+      - name: Enforce Security Failure
+        if: steps.gitleaks.outcome == 'failure' || steps.py-audit.outputs.VULN_FOUND == 'true' || steps.npm-audit.outputs.VULN_FOUND == 'true'
+        run: |
+          echo "SECURITY CHECK FAILED! Secrets or vulnerabilities were detected."
+          exit 1

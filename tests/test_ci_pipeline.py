@@ -51,3 +51,12 @@ def test_local_ci_runner_skip_flags():
     assert result.returncode == 0
     assert "Frontend Tests & Coverage" in result.stdout
     assert "--skip-frontend" in result.stdout
+
+
+def test_security_scan_workflow_exists_and_valid():
+    workflow_path = Path(".github/workflows/security-scan.yml")
+    assert workflow_path.exists(), "security-scan.yml must exist"
+    content = workflow_path.read_text(encoding="utf-8")
+    assert "name: Security Scan" in content
+    assert "gitleaks" in content
+    assert "notify" in content or "alert" in content or "createComment" in content or "createIssue" in content
