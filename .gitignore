@@ -39,6 +39,9 @@ site/
 .coverage
 .neon
 node_modules/
-.env.local
+# Environment variables
+.env
+.env.*
+!.env.example
 .aws-sam/
 packaged.yaml

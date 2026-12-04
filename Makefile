@@ -200,3 +200,6 @@ sam-delete-failed-deploy:
 
 sam-describe:
 	aws cloudformation describe-stacks --stack-name mhd-tracker-prod --region $(AWS_REGION)
+
+run-pre-commit:
+	 uv run pre-commit run gitleaks --all-files || true
